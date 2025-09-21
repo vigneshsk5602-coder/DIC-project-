@@ -1,75 +1,51 @@
-# OpenFrame Overview
+# Microwatt SoC with a Hardware CRC Engine
 
-The OpenFrame Project provides an empty harness chip that differs significantly from the Caravel and Caravan designs. Unlike Caravel and Caravan, which include integrated SoCs and additional features, OpenFrame offers only the essential padframe, providing users with a clean slate for their custom designs.
+This project is a submission for the Microwatt Momentum Open Hardware Hackathon organized by the OpenPOWER Foundation and ChipFoundry.
 
-<img width="256" alt="Screenshot 2024-06-24 at 12 53 39 PM" src="https://github.com/efabless/openframe_timer_example/assets/67271180/ff58b58b-b9c8-4d5e-b9bc-bf344355fa80">
+---
 
-## Key Characteristics of OpenFrame
+### 📖 Project Overview
 
-1. **Minimalist Design:** 
-   - No integrated SoC or additional circuitry.
-   - Only includes the padframe, a power-on-reset circuit, and a digital ROM containing the 32-bit project ID.
+This project focuses on enhancing the Microwatt SoC with a custom **Hardware CRC (Cyclic Redundancy Check) Engine**. The CRC engine, written in Verilog, will function as a high-speed co-processor that calculates data integrity checksums.
 
-2. **Padframe Compatibility:**
-   - The padframe design and pin placements match those of the Caravel and Caravan chips, ensuring compatibility and ease of transition between designs.
-   - Pin types are identical, with power and ground pins positioned similarly and the same power domains available.
+By offloading the computationally intensive task of CRC calculation from the CPU to dedicated hardware, this project significantly improves system performance and provides a crucial feature for reliable data communication and storage. The goal is to create a well-verified, efficient, and reusable hardware accelerator.
 
-3. **Flexibility:**
-   - Provides full access to all GPIO controls.
-   - Maximizes the user project area, allowing for greater customization and integration of alternative SoCs or user-specific projects at the same hierarchy level.
+### ✨ Features
 
-4. **Simplified I/O:**
-   - Pins that previously connected to CPU functions (e.g., flash controller interface, SPI interface, UART) are now repurposed as general-purpose I/O, offering flexibility for various applications.
+* **Written in Verilog:** The core CRC logic is designed entirely in Verilog.
+* **Wishbone Interface:** Connects as a standard slave peripheral to the Microwatt's main bus.
+* **Hardware Acceleration:** Provides a significant speedup over a software-based CRC implementation.
+* **Standard Polynomial Support:** Implements a common CRC standard (e.g., CRC-32) for broad compatibility.
 
-The OpenFrame harness is ideal for those looking to implement custom SoCs or integrate user projects without the constraints of an existing SoC.
+### 🛠️ Hardware Design
 
-## Features
+The CRC Engine is a Wishbone slave that the CPU controls via a set of memory-mapped registers. The CPU writes data to the engine one byte/word at a time, and the engine's internal LFSR (Linear-Feedback Shift Register) logic updates the CRC value. When the data stream is finished, the CPU can read the final checksum from a result register.
 
-1. 44 configurable GPIOs.
-2. User area of approximately 15mm².
-3. Supports digital, analog, or mixed-signal designs.
+#### Proposed Register Map
 
-# openframe_timer_example
+| Address Offset | Register Name | R/W | Description                                                                 |
+| :------------- | :------------ | :-- | :-------------------------------------------------------------------------- |
+| `0x00`         | `DATA`        | W   | Writing a byte/word to this register feeds it into the CRC engine.          |
+| `0x04`         | `CONTROL`     | W   | `Bit 0: reset`. Writing a '1' clears the internal CRC value to its initial state. |
+| `0x08`         | `RESULT`      | R   | Reading this register returns the current 32-bit CRC checksum.              |
 
-This example implements a simple timer and connects it to the GPIOs.
 
-## Installation and Setup
+### 📂 Repository Structure
 
-First, clone the repository:
+.
+├── hdl/              # Verilog source file for the CRC Engine
+├── test/             # Verilog testbench for the standalone CRC module
+├── sw/               # C test program for the Microwatt CPU to test the engine
+├── librelane/        # Configuration files for the LibreLane hardening flow
+├── docs/             # Waveform screenshots, diagrams, and other documentation
+├── LICENSE           # The project's open-source license
+└── README.md         # This file
 
-```bash
-git clone https://github.com/efabless/openframe_timer_example.git
-cd openframe_timer_example
-```
 
-Then, download all dependencies:
+### 🚀 How to Run
 
-```bash
-make setup
-```
+*Detailed instructions on running the simulations and the physical design flow will be added as the project progresses.*
 
-## Hardening the Design
+---
 
-In this example, we will harden the timer. You will need to harden your own design similarly.
-
-```bash
-make user_proj_timer
-```
-
-Once you have hardened your design, integrate it into the OpenFrame wrapper:
-
-```bash
-make openframe_project_wrapper
-```
-
-## Important Notes
-
-1. **Connecting to Power:**
-   - Ensure your design is connected to power using the power pins on the wrapper.
-   - Use the `vccd1_connection` and `vssd1_connection` macros, which contain the necessary vias and nets for power connections.
-
-2. **Flattening the Design:**
-   - If you plan to flatten your design within the `openframe_project_wrapper`, do not buffer the analog pins using standard cells.
-
-3. **Running Custom Steps:**
-   - Execute the custom step in OpenLane that copies the power pins from the template DEF. If this step is skipped, the precheck will fail, and your design will not be powered.
+This project is licensed under the **MIT License**. See the `LICENSE` file for details.
